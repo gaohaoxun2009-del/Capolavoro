@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Cultura Generale - Maxi Edition</title>
+    <style>
+        :root { --bg: #f8f9fa; --card: #ffffff; --text: #333; --primary: #007bff; --correct: #28a745; --wrong: #dc3545; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #app { background: var(--card); width: 90%; max-width: 600px; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        .btn { background: #e9ecef; border: none; padding: 12px; margin: 5px 0; width: 100%; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: 0.2s; }
+        .btn:hover:not(:disabled) { background: #dee2e6; }
+        .btn.correct { background: var(--correct) !important; color: white; }
+        .btn.wrong { background: var(--wrong) !important; color: white; }
+        .hidden { display: none; }
+        #progress { height: 10px; background: #eee; border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        #bar { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="home">
+        <h1>🧠 Quiz Cultura</h1>
+        <p>Scegli una categoria:</p>
+        <div class="grid">
+            <button class="btn" onclick="start('storia')">📜 Storia</button>
+            <button class="btn" onclick="start('scienza')">🧪 Scienza</button>
+            <button class="btn" onclick="start('geografia')">🌍 Geografia</button>
+            <button class="btn" onclick="start('cinema')">🎬 Cinema</button>
+            <button class="btn" onclick="start('sport')">⚽ Sport</button>
+            <button class="btn" onclick="start('arte')">🎨 Arte</button>
+        </div>
+    </div>
+
+    <div id="game" class="hidden">
+        <div id="progress"><div id="bar"></div></div>
+        <h2 id="q-text"></h2>
+        <div id="options"></div>
+        <p id="msg" style="font-weight:bold; margin-top:15px;"></p>
+    </div>
+
+    <div id="result" class="hidden">
+        <h1>Risultato: <span id="score"></span></h1>
+        <button class="btn" onclick="location.reload()">Riprova</button>
+    </div>
+</div>
+
+<script>
+const db = {
+    storia: [
+        {q: "Anno scoperta America?", a: ["1492", "1498", "1502", "1488"], c: 0},
+        {q: "Chi era il Re Sole?", a: ["Luigi XIV", "Luigi XVI", "Napoleone", "Carlo Magno"], c: 0},
+        {q: "Fine Seconda Guerra Mondiale?", a: ["1943", "1945", "1948", "1950"], c: 1},
+        {q: "In che anno cadde il Muro di Berlino?", a: ["1989", "1991", "1987", "1990"], c: 0},
+        {q: "Primo uomo sulla Luna?", a: ["Armstrong", "Gagarin", "Aldrin", "Collins"], c: 0},
+        {q: "Chi assassinò Giulio Cesare?", a: ["Bruto", "Nerone", "Augusto", "Silla"], c: 0},
+        {q: "Quale città fu distrutta nel 79 d.C.?", a: ["Pompei", "Roma", "Atene", "Cartagine"], c: 0},
+        {q: "Chi era la regina d'Egitto amante di Cesare?", a: ["Cleopatra", "Nefertiti", "Iside", "Teodora"], c: 0},
+        {q: "Inizio Rivoluzione Francese?", a: ["1789", "1799", "1804", "1776"], c: 0},
+        {q: "Chi guidò i Mille?", a: ["Garibaldi", "Cavour", "Mazzini", "Vittorio Emanuele"], c: 0},
+        {q: "Anno Unità d'Italia?", a: ["1861", "1870", "1848", "1946"], c: 0},
+        {q: "Capitalismo: chi scrisse 'Il Capitale'?", a: ["Marx", "Smith", "Keynes", "Ricardo"], c: 0},
+        {q: "Durata Guerra dei Cent'anni?", a: ["100", "116", "99", "105"], c: 1},
+        {q: "Dove morì Napoleone?", a: ["Sant'Elena", "Elba", "Corsica", "Parigi"], c: 0},
+        {q: "Primo Presidente USA?", a: ["Washington", "Lincoln", "Jefferson", "Adams"], c: 0}
+    ],
+    scienza: [
+        {q: "Simbolo chimico dell'Oro?", a: ["Au", "Ag", "Fe", "Or"], c: 0},
+        {q: "Pianeta più vicino al Sole?", a: ["Mercurio", "Venere", "Terra", "Marte"], c: 0},
+        {q: "Organo che pompa il sangue?", a: ["Cuore", "Polmoni", "Fegato", "Cervello"], c: 0},
+        {q: "Formula dell'Acqua?", a: ["H2O", "CO2", "O2", "HO"], c: 0},
+        {q: "Pianeta Rosso?", a: ["Marte", "Giove", "Saturno", "Venere"], c: 0},
+        {q: "Chi scoprì la Gravità?", a: ["Newton", "Einstein", "Galilei", "Tesla"], c: 0},
+        {q: "Quanti pianeti nel Sistema Solare?", a: ["8", "9", "7", "10"], c: 0},
+        {q: "Metallo liquido a temp. ambiente?", a: ["Mercurio", "Piombo", "Rame", "Zinco"], c: 0},
+        {q: "Gas più abbondante nell'aria?", a: ["Azoto", "Ossigeno", "Argon", "CO2"], c: 0},
+        {q: "Chi inventò la lampadina?", a: ["Edison", "Tesla", "Bell", "Marconi"], c: 0},
+        {q: "Satelliti naturali della Terra?", a: ["1", "2", "0", "3"], c: 0},
+        {q: "Stella più vicina alla Terra?", a: ["Sole", "Sirio", "Vega", "Proxima Centauri"], c: 0},
+        {q: "Cos'è l'atomo?", a: ["Unità base materia", "Una cellula", "Un virus", "Un pianeta"], c: 0},
+        {q: "Chi scrisse l'Origine delle Specie?", a: ["Darwin", "Lamarck", "Mendel", "Linneo"], c: 0},
+        {q: "Cosa misura il termometro?", a: ["Temperatura", "Pressione", "Umidità", "Peso"], c: 0}
+    ],
+    geografia: [
+        {q: "Capitale della Francia?", a: ["Parigi", "Lione", "Nizza", "Marsiglia"], c: 0},
+        {q: "Fiume più lungo d'Italia?", a: ["Po", "Tevere", "Arno", "Adige"], c: 0},
+        {q: "Monte più alto del mondo?", a: ["Everest", "K2", "Monte Bianco", "Kilimangiaro"], c: 0},
+        {q: "Stato più grande del mondo?", a: ["Russia", "Canada", "Cina", "USA"], c: 0},
+        {q: "Oceano più grande?", a: ["Pacifico", "Atlantico", "Indiano", "Artico"], c: 0},
+        {q: "Capitale del Giappone?", a: ["Tokyo", "Kyoto", "Osaka", "Hiroshima"], c: 0},
+        {q: "In che continente è il Brasile?", a: ["Sud America", "Nord America", "Africa", "Asia"], c: 0},
+        {q: "Deserto più grande?", a: ["Antartide", "Sahara", "Gobi", "Atacama"], c: 0},
+        {q: "Dove si trova la Tour Eiffel?", a: ["Parigi", "Berlino", "Roma", "Madrid"], c: 0},
+        {q: "Capitale della Spagna?", a: ["Madrid", "Barcellona", "Siviglia", "Valencia"], c: 0},
+        {q: "Fiume che attraversa Roma?", a: ["Tevere", "Arno", "Po", "Ticino"], c: 0},
+        {q: "Stato con più abitanti?", a: ["India", "Cina", "USA", "Indonesia"], c: 0},
+        {q: "Capitale della Germania?", a: ["Berlino", "Monaco", "Amburgo", "Francoforte"], c: 0},
+        {q: "Canale che unisce Atlantico e Pacifico?", a: ["Panama", "Suez", "Corinto", "Kiel"], c: 0},
+        {q: "Punto più profondo degli oceani?", a: ["Fossa delle Marianne", "Fossa di Giava", "Fossa di Porto Rico", "Fossa di Tonga"], c: 0}
+    ],
+    cinema: [
+        {q: "Regista di Pulp Fiction?", a: ["Tarantino", "Spielberg", "Nolan", "Scorsese"], c: 0},
+        {q: "Attore protagonista di Titanic?", a: ["DiCaprio", "Pitt", "Cruise", "Depp"], c: 0},
+        {q: "Premio cinematografico più famoso?", a: ["Oscar", "Palma d'Oro", "Leone d'Oro", "Globe"], c: 0},
+        {q: "Quanti film ha la saga originale di Star Wars?", a: ["3", "6", "9", "1"], c: 0},
+        {q: "Città sede di Hollywood?", a: ["Los Angeles", "New York", "Chicago", "Miami"], c: 0},
+        {q: "Chi interpreta Iron Man?", a: ["Downey Jr.", "Evans", "Hemsworth", "Pratt"], c: 0},
+        {q: "Genere di 'Shining'?", a: ["Horror", "Commedia", "Western", "Musical"], c: 0},
+        {q: "Chi ha diretto Interstellar?", a: ["Nolan", "Cameron", "Scott", "Villeneuve"], c: 0},
+        {q: "Nome dell'archeologo dei film?", a: ["Indiana Jones", "Lara Croft", "Nathan Drake", "Jack Hunter"], c: 0},
+        {q: "Attrice di Maleficent?", a: ["Jolie", "Roberts", "Kidman", "Aniston"], c: 0}
+    ],
+    sport: [
+        {q: "Quanti mondiali ha vinto l'Italia?", a: ["4", "3", "5", "2"], c: 0},
+        {q: "Squadra con più Champions League?", a: ["Real Madrid", "Milan", "Liverpool", "Bayern"], c: 0},
+        {q: "Distanza Maratona?", a: ["42,195 km", "21 km", "10 km", "100 km"], c: 0},
+        {q: "Ogni quanti anni ci sono le Olimpiadi?", a: ["4", "2", "5", "3"], c: 0},
+        {q: "Chi è CR7?", a: ["C. Ronaldo", "Ronaldinho", "Ronaldo il Fenomeno", "Rivaldo"], c: 0},
+        {q: "Sport di Valentino Rossi?", a: ["Motociclismo", "F1", "Ciclismo", "Rally"], c: 0},
+        {q: "Colore maglia leader Giro d'Italia?", a: ["Rosa", "Gialla", "Rossa", "Verde"], c: 0},
+        {q: "Punteggio massimo tiro con l'arco?", a: ["10", "100", "50", "5"], c: 0},
+        {q: "Quanti giocatori in una squadra di basket?", a: ["5", "6", "11", "7"], c: 0},
+        {q: "Chi ha vinto più Slam nel tennis?", a: ["Djokovic", "Nadal", "Federer", "Agassi"], c: 0}
+    ],
+    arte: [
+        {q: "Chi dipinse la Gioconda?", a: ["Da Vinci", "Michelangelo", "Raffaello", "Botticelli"], c: 0},
+        {q: "Autore della Notte Stellata?", a: ["Van Gogh", "Monet", "Picasso", "Degas"], c: 0},
+        {q: "Dove si trova il David di Michelangelo?", a: ["Firenze", "Roma", "Milano", "Venezia"], c: 0},
+        {q: "Chi dipinse la Cappella Sistina?", a: ["Michelangelo", "Raffaello", "Donatello", "Bernini"], c: 0},
+        {q: "Autore de 'Il Grido'?", a: ["Munch", "Klimt", "Kandinsky", "Dalì"], c: 0},
+        {q: "Genere di Picasso?", a: ["Cubismo", "Impressionismo", "Surrealismo", "Astrattismo"], c: 0},
+        {q: "Chi scolpì 'Amore e Psiche'?", a: ["Canova", "Bernini", "Donatello", "Rodin"], c: 0},
+        {q: "Museo più famoso di Parigi?", a: ["Louvre", "Orsay", "Prado", "British Museum"], c: 0},
+        {q: "Chi dipinse 'La persistenza della memoria'?", a: ["Dalì", "Magritte", "Mirò", "Picasso"], c: 0},
+        {q: "Autore della Nascita di Venere?", a: ["Botticelli", "Giotto", "Caravaggio", "Tiziano"], c: 0}
+    ]
+};
+
+let currentQ = [];
+let idx = 0;
+let score = 0;
+let canClick = true;
+
+function start(cat) {
+    // Pesca 10 domande a caso dalla categoria
+    currentQ = db[cat].sort(() => 0.5 - Math.random()).slice(0, 10);
+    idx = 0; score = 0;
+    document.getElementById('home').classList.add('hidden');
+    document.getElementById('game').classList.remove('hidden');
+    show();
+}
+
+function show() {
+    canClick = true;
+    const q = currentQ[idx];
+    document.getElementById('q-text').innerText = q.q;
+    document.getElementById('msg').innerText = "";
+    document.getElementById('bar').style.width = (idx / 10 * 100) + "%";
+    const box = document.getElementById('options');
+    box.innerHTML = "";
+    q.a.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = "btn";
+        b.innerText = opt;
+        b.onclick = () => check(i, b);
+        box.appendChild(b);
+    });
+}
+
+function check(i, btn) {
+    if(!canClick) return;
+    canClick = false;
+    const correct = currentQ[idx].c;
+    if(i === correct) {
+        score++;
+        btn.classList.add('correct');
+        document.getElementById('msg').innerText = "CORRETTO! ✅";
+    } else {
+        btn.classList.add('wrong');
+        document.querySelectorAll('#options .btn')[correct].classList.add('correct');
+        document.getElementById('msg').innerText = "SBAGLIATO! ❌";
+    }
+    setTimeout(() => {
+        idx++;
+        if(idx < 10) show();
+        else {
+            document.getElementById('game').classList.add('hidden');
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('score').innerText = score + "/10";
+        }
+    }, 1200);
+}
+</script>
+</body>
+</html>
